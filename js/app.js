@@ -1,0 +1,264 @@
+import { LAYOUTS, positions } from './layouts.js';
+import { deal, isFree, key, moves, remix } from './engine.js';
+import { faceName, faceSvg } from './faces.js';
+
+const $ = id => document.getElementById(id);
+const HINT_COST = 15, MIX_COST = 30;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---------- Sauvegarde sur l'appareil ----------
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('mj-' + k)) ?? d; } catch { return d; } };
+const store = (k, v) => { try { v == null ? localStorage.removeItem('mj-' + k) : localStorage.setItem('mj-' + k, JSON.stringify(v)); } catch { /* stockage indisponible : on joue quand même */ } };
+
+let best = load('best', {});
+const options = { dim: true, sound: true, ...load('options', {}) };
+/** Partie en cours : { layout, tall, tiles, time, history } */
+let game = load('game', null);
+if (game && !(LAYOUTS.some(l => l.id === game.layout) && Array.isArray(game.tiles) && Array.isArray(game.history))) game = null;
+let picked = null, playing = false;
+
+const layoutOf = id => LAYOUTS.find(l => l.id === id);
+const fmt = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? `${h}:${String(m).padStart(2, '0')}` : m) + ':' + String(s % 60).padStart(2, '0'); };
+const remaining = () => game.tiles.filter(t => !t.gone).length;
+const save = () => store('game', game);
+
+// ---------- Bruit des tuiles ----------
+let audio;
+function clack(times = 1) {
+  if (!options.sound) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume?.();
+    for (let i = 0; i < times; i++) {
+      const t = audio.currentTime + i * .07, len = Math.floor(audio.sampleRate * .045);
+      const buf = audio.createBuffer(1, len, audio.sampleRate), d = buf.getChannelData(0);
+      for (let j = 0; j < len; j++) d[j] = (Math.random() * 2 - 1) * (1 - j / len) ** 6;
+      const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2300 + i * 500; f.Q.value = 2.5; g.gain.value = .7;
+      src.connect(f).connect(g).connect(audio.destination); src.start(t);
+    }
+  } catch { /* pas de son ici */ }
+}
+
+// ---------- Accueil ----------
+function preview(id) {
+  const ts = positions(id, true).sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
+  const w = Math.max(...ts.map(t => t.x)) + 2, h = (Math.max(...ts.map(t => t.y)) + 2) * 1.2;
+  const shade = ['#cdbb8d', '#ddcfa6', '#ebe0be', '#f5eed6', '#fffdf5'];
+  return `<svg viewBox="-1 -1.5 ${w + 2} ${h + 2.5}" aria-hidden="true">${ts.map(t => {
+    const x = t.x - t.z * .28, y = t.y * 1.2 - t.z * .28;
+    return `<rect x="${x + .28}" y="${y + .28}" width="1.9" height="2.3" rx=".3" fill="#0c5239"/><rect x="${x}" y="${y}" width="1.9" height="2.3" rx=".3" fill="${shade[t.z]}"/>`;
+  }).join('')}</svg>`;
+}
+const still = f => `<span class="tile">${faceSvg(f)}</span>`;
+
+function showHome() {
+  playing = false; picked = null;
+  if (game) save();
+  $('game').hidden = true; $('home').hidden = false;
+  $('resume').hidden = !game;
+  if (game) $('resume').textContent = `Reprendre ${layoutOf(game.layout).name}, ${remaining()} tuiles, ${fmt(game.time)}`;
+  $('boards').innerHTML = LAYOUTS.map(l => `<button data-id="${l.id}">${preview(l.id)}<div><b>${l.name}</b><span>${l.note}</span><span>${l.tiles.length} tuiles</span><span>${best[l.id] ? `Record ${fmt(best[l.id])}` : 'Pas encore de record'}</span></div></button>`).join('');
+}
+
+function start(id) {
+  const tall = innerHeight > innerWidth;
+  game = { layout: id, tall, tiles: deal(positions(id, tall)), time: 0, history: [] };
+  save(); showGame();
+}
+
+function showGame() {
+  $('home').hidden = true; $('game').hidden = false;
+  playing = true; picked = null;
+  scrollTo(0, 0);
+  $('toast').classList.remove('show');
+  draw(); tick();
+  checkEnd();
+}
+
+// ---------- Plateau ----------
+const nodes = new Map();
+let size = { tw: 40, th: 48, d: 5, left: 0, top: 0 };
+
+function measure() {
+  // Toujours d'après le plateau complet, pour que les tuiles ne changent pas de taille en cours de partie
+  const ps = positions(game.layout, game.tall);
+  const cols = Math.max(...ps.map(p => p.x)) / 2 + 1, lines = Math.max(...ps.map(p => p.y)) / 2 + 1, high = Math.max(...ps.map(p => p.z));
+  const W = $('table').clientWidth - 14, H = $('table').clientHeight - 14, k = .14;
+  const ratio = Math.min(1.3, Math.max(1.12, (H / (lines + .3)) / (W / (cols + k))));
+  const tw = Math.min(W / (cols + k * (1 + high * .5)), H / (lines * ratio + k * (1 + high)), 76);
+  size = { tw, th: tw * ratio, d: tw * k };
+  const b = $('board');
+  b.style.cssText = `--tw:${tw}px;--th:${size.th}px;width:${cols * tw + size.d}px;height:${lines * size.th + size.d}px`;
+}
+function place(el, t) {
+  el.style.left = `${t.x / 2 * size.tw - t.z * size.d}px`;
+  el.style.top = `${t.y / 2 * size.th - t.z * size.d}px`;
+  el.style.zIndex = t.z * 10000 + t.y * 100 + t.x;
+}
+
+function draw() {
+  measure();
+  nodes.clear();
+  $('board').replaceChildren(...game.tiles.filter(t => !t.gone).sort((a, b) => a.y - b.y || a.x - b.x || a.z - b.z).map(t => {
+    const el = document.createElement('button');
+    el.className = 'tile'; el.dataset.id = t.id; el.innerHTML = faceSvg(t.face);
+    place(el, t); nodes.set(t.id, el);
+    return el;
+  }));
+  refresh();
+}
+
+function refresh() {
+  $('board').classList.toggle('dim', options.dim);
+  for (const t of game.tiles) {
+    const el = nodes.get(t.id);
+    if (!el || t.gone) continue;
+    const free = isFree(t, game.tiles);
+    el.classList.toggle('stuck', !free);
+    el.classList.toggle('on', picked === t.id);
+    el.classList.remove('tip');
+    el.setAttribute('aria-label', faceName(t.face) + (free ? '' : ', bloquée'));
+    el.setAttribute('aria-pressed', picked === t.id);
+  }
+  const n = remaining();
+  $('left').textContent = `${n} tuile${n > 1 ? 's' : ''}`;
+  $('undo').disabled = !game.history.length;
+}
+
+function tick() { if (game) $('clock').textContent = fmt(game.time); }
+
+let toastTimer;
+function toast(msg) {
+  $('toast').textContent = msg; $('toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('show'), 1800);
+}
+
+/** Les deux tuiles se rejoignent, puis disparaissent. */
+function fly(a, b) {
+  const ea = nodes.get(a.id), eb = nodes.get(b.id);
+  nodes.delete(a.id); nodes.delete(b.id);
+  if (calm.matches) { ea.remove(); eb.remove(); return; }
+  const ax = parseFloat(ea.style.left), ay = parseFloat(ea.style.top), bx = parseFloat(eb.style.left), by = parseFloat(eb.style.top);
+  const mx = (ax + bx) / 2, my = (ay + by) / 2, [l, r] = ax <= bx ? [ea, eb] : [eb, ea];
+  for (const [el, side] of [[l, -.5], [r, .5]]) {
+    const x = mx + side * size.tw - parseFloat(el.style.left), y = my - parseFloat(el.style.top);
+    el.style.zIndex = 99999; el.style.pointerEvents = 'none'; el.inert = true;
+    el.animate([{ transform: 'none' }, { transform: `translate(${x}px,${y}px) scale(1.12)`, offset: .65 }, { transform: `translate(${x}px,${y}px) scale(.5)`, opacity: 0 }],
+      { duration: 380, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(() => el.remove(), 380);
+  }
+}
+
+function tap(id) {
+  const t = game.tiles.find(t => t.id === id);
+  if (!t || t.gone) return;
+  if (!isFree(t, game.tiles)) {
+    if (!calm.matches) nodes.get(id).animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], { duration: 160 });
+    return;
+  }
+  if (picked === id) { picked = null; return refresh(); }
+  const p = picked == null ? null : game.tiles.find(t => t.id === picked);
+  if (!p || key(p.face) !== key(t.face)) { picked = id; clack(); return refresh(); }
+  picked = null;
+  p.gone = t.gone = true;
+  game.history.push({ pair: [p.id, t.id] });
+  clack(2); fly(p, t); refresh(); save(); checkEnd();
+}
+
+function undo() {
+  const h = game.history.pop();
+  if (!h) return;
+  picked = null;
+  if (h.pair) for (const t of game.tiles) { if (h.pair.includes(t.id)) t.gone = false; }
+  else game.tiles = h.before;
+  clack(); draw(); save();
+}
+
+function mix() {
+  picked = null;
+
+  game.history.push({ before: game.tiles.map(t => ({ ...t })) });
+  game.tiles = remix(game.tiles, positions(game.layout, game.tall));
+  game.time += MIX_COST;
+  clack(4); draw(); tick(); save();
+  toast('Tuiles mélangées, +30 s');
+}
+
+function hint() {
+  const ms = moves(game.tiles);
+  if (!ms.length) return checkEnd();
+  picked = null; refresh();
+  // La paire la plus haute d'abord : elle débloque en général le plus de tuiles
+  const [a, b] = ms.sort((m, n) => n[0].z + n[1].z - m[0].z - m[1].z)[0];
+  for (const t of [a, b]) nodes.get(t.id).classList.add('tip');
+  game.time += HINT_COST; tick(); save();
+  toast(`${key(a.face) === 'f' ? 'Deux fleurs' : key(a.face) === 's' ? 'Deux saisons' : faceName(a.face)}, +15 s`);
+}
+
+function ask(title, text, buttons) {
+  $('ask-title').textContent = title; $('ask-text').textContent = text;
+  $('ask-buttons').replaceChildren(...buttons.map(([label, run], i) => {
+    const b = document.createElement('button');
+    b.className = i ? 'plain' : 'main'; b.textContent = label;
+    b.onclick = () => { $('ask').close(); run(); };
+    return b;
+  }));
+  $('ask').showModal();
+}
+
+function checkEnd() {
+  if (!remaining()) {
+    const id = game.layout, time = Math.floor(game.time), old = best[id], record = !old || time < old;
+    if (record) { best[id] = time; store('best', best); }
+    game = null; playing = false; store('game', null);
+    setTimeout(() => ask('Plateau vidé !', record ? `${layoutOf(id).name} en ${fmt(time)}, c’est ton nouveau record.` : `${layoutOf(id).name} en ${fmt(time)}. Ton record reste ${fmt(old)}.`,
+      [['Rejouer ce plateau', () => start(id)], ['Choisir un autre plateau', showHome]]), calm.matches ? 0 : 450);
+  } else if (!moves(game.tiles).length) {
+    const list = [['Mélanger (+30 s)', mix]];
+    if (game.history.length) list.push(['Annuler le dernier coup', undo]);
+    list.push(['Revenir aux plateaux', showHome]);
+    ask('Plus aucune paire libre', `Il reste ${remaining()} tuiles. Mélange-les, ou reviens en arrière.`, list);
+  }
+}
+
+// ---------- Commandes ----------
+$('board').addEventListener('click', e => { const el = e.target.closest('.tile'); if (el && playing) tap(+el.dataset.id); });
+$('boards').addEventListener('click', e => {
+  const id = e.target.closest('button')?.dataset.id;
+  if (!id) return;
+  if (game?.history.length) ask('Commencer une nouvelle partie ?', `Ta partie en cours (${layoutOf(game.layout).name}, ${remaining()} tuiles) sera perdue.`, [['Nouvelle partie', () => start(id)], ['Reprendre ma partie', showGame]]);
+  else start(id);
+});
+$('resume').onclick = showGame;
+$('back').onclick = showHome;
+$('hint').onclick = () => playing && hint();
+$('undo').onclick = () => playing && undo();
+$('mix').onclick = () => playing && mix();
+$('open-help').onclick = () => $('help').showModal();
+$('open-options').onclick = () => $('options').showModal();
+for (const k of ['dim', 'sound']) {
+  $('opt-' + k).checked = options[k];
+  $('opt-' + k).onchange = e => { options[k] = e.target.checked; store('options', options); };
+}
+// Le choix en fin de partie est obligatoire : la touche Échap ne ferme pas la fenêtre
+$('ask').addEventListener('cancel', e => e.preventDefault());
+
+// Le chrono s'arrête quand l'appli passe en arrière-plan ou qu'une fenêtre est ouverte
+setInterval(() => { if (playing && !document.hidden && !$('ask').open) { game.time++; tick(); if (game.time % 5 === 0) save(); } }, 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden && game) save(); });
+new ResizeObserver(() => {
+  if (!playing) return;
+  measure();
+  for (const t of game.tiles) if (nodes.has(t.id)) place(nodes.get(t.id), t);
+}).observe($('table'));
+
+$('fan').innerHTML = ['c1', 'd1', 'b1', 'r1', 'f1'].map(still).join('');
+$('help-pairs').innerHTML = [
+  ['c5', 'c5', 'Deux tuiles identiques vont ensemble.'],
+  ['f1', 'f3', 'Fleurs, fond rose : elles vont toutes ensemble.'],
+  ['s2', 's4', 'Saisons, fond bleu : elles vont toutes ensemble.'],
+].map(([a, b, txt]) => `<div>${still(a)}${still(b)}<span>${txt}</span></div>`).join('');
+showHome();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

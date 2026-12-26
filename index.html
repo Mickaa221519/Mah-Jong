@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mah-jong solitaire</title>
+<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec quatre plateaux (Jardin, Pagode, Papillon, Tortue), indice, annuler, mélanger, chrono et meilleurs temps. Table en laque rouge et tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
+<meta name="description" content="Mah-jong solitaire en français, sans pub, jouable hors connexion.">
+<meta name="theme-color" content="#7d1a16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mah-jong">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="home">
+  <header>
+    <h1>Mah-jong</h1>
+    <div id="fan" aria-hidden="true"></div>
+  </header>
+  <button id="resume" class="main" hidden></button>
+  <h2>Choisis un plateau</h2>
+  <div id="boards"></div>
+  <footer><button id="open-help" class="plain">Règles du jeu</button><button id="open-options" class="plain">Réglages</button></footer>
+</main>
+
+<main id="game" hidden>
+  <header>
+    <button id="back" class="plain">Plateaux</button>
+    <p id="clock" role="timer">0:00</p>
+    <p id="left"></p>
+  </header>
+  <div id="table"><div id="board"></div></div>
+  <p id="toast" role="status"></p>
+  <nav>
+    <button id="hint">Indice <small>+15 s</small></button>
+    <button id="undo">Annuler</button>
+    <button id="mix">Mélanger <small>+30 s</small></button>
+  </nav>
+</main>
+
+<dialog id="help">
+  <h2>Règles du jeu</h2>
+  <p>Vide le plateau en retirant les tuiles identiques, deux par deux.</p>
+  <p>Une tuile est libre si rien n’est posé dessus et si son côté gauche ou son côté droit est dégagé. Les tuiles bloquées sont assombries.</p>
+  <div class="pairs" id="help-pairs"></div>
+  <p>Chaque donne a au moins une solution, mais un mauvais choix peut te bloquer. Tu peux alors annuler tes coups ou mélanger les tuiles qui restent.</p>
+  <form method="dialog"><button class="main">Compris</button></form>
+</dialog>
+
+<dialog id="options">
+  <h2>Réglages</h2>
+  <label><input type="checkbox" id="opt-dim"> Assombrir les tuiles bloquées</label>
+  <label><input type="checkbox" id="opt-sound"> Bruit des tuiles</label>
+  <form method="dialog"><button class="main">Fermer</button></form>
+</dialog>
+
+<dialog id="ask">
+  <h2 id="ask-title"></h2>
+  <p id="ask-text"></p>
+  <div id="ask-buttons"></div>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+# Mah-jong solitaire
+
+Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En français, sans pub, sans compte, jouable hors connexion.
+
+- **Quatre plateaux** : Jardin (56 tuiles), Pagode (60), Papillon (80), Tortue (144).
+- **Toujours une solution au départ**, et après chaque mélange.
+- **Indice** (+15 s), **Annuler** (gratuit), **Mélanger** (+30 s).
+- Chrono, record par plateau, partie reprise là où tu l'as laissée. Tout reste sur l'appareil.
+
+## Installer sur le téléphone
+
+**iPhone** : ouvre l'adresse du jeu dans Safari → **Partager** → **Sur l'écran d'accueil**.
+**Android** : dans Chrome → menu **⋮** → **Installer l'application**.
+
+## Pour les curieux
+
+- Site statique : HTML, CSS, JavaScript (modules), service worker. Aucune dépendance.
+- `js/engine.js` : règles et donnes ; `js/layouts.js` : plateaux ; `js/faces.js` : dessin des tuiles ; `js/app.js` : interface.
+- Donne soluble : le plateau est démonté au hasard, deux tuiles libres à la fois, et chaque paire est posée dans cet ordre.
+- Tests : `npm test` (règles) ; `node tests/e2e.cjs` (parcours complet, Playwright requis).
+- À chaque publication, augmenter `CACHE` dans `sw.js`, sinon les téléphones gardent l'ancienne version.
+- Polices sous licence SIL OFL 1.1 : Zen Maru Gothic et LXGW WenKai TC (caractères des tuiles), licences dans `fonts/`.

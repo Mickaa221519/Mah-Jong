@@ -1,0 +1,75 @@
+@font-face{font-family:"Zen Maru Gothic";font-weight:500;font-display:swap;src:url(../fonts/zen-maru-gothic-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;font-display:swap;src:url(../fonts/zen-maru-gothic-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Zen Maru Gothic";font-weight:900;font-display:swap;src:url(../fonts/zen-maru-gothic-latin-900-normal.woff2) format("woff2")}
+/* Une seule palette, de jour comme de nuit : la laque de la table */
+:root{color-scheme:dark;--laque:#7d1a16;--ombre:#4a0c0a;--ivoire:#fbf6e6;--tranche:#d9cba4;--jade:#17805a;--jade-fonce:#0c5239;--or:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--laque);color:var(--ivoire);font:500 17px/1.5 "Zen Maru Gothic",ui-rounded,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}
+h2{font-size:22px;line-height:1.2;font-weight:700}
+button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:48px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+.main{background:var(--jade);border-radius:14px;padding:10px 22px;box-shadow:0 5px 0 var(--jade-fonce)}
+.main:active{transform:translateY(4px);box-shadow:0 1px 0 var(--jade-fonce)}
+.plain{padding:0 12px;text-decoration:underline;text-decoration-color:#fbf6e680;text-underline-offset:5px}
+
+/* Tuile : face ivoire, tranche ivoire puis dos de jade */
+.tile{--d:calc(var(--tw)*.14);position:absolute;display:block;width:var(--tw);height:var(--th);min-height:0;padding:0;border-radius:calc(var(--tw)*.13);background:var(--ivoire);
+  box-shadow:inset 0 0 0 .5px #b9a878,calc(var(--d)*.5) calc(var(--d)*.5) 0 var(--tranche),var(--d) var(--d) 0 var(--jade-fonce),calc(var(--d)*1.8) calc(var(--d)*1.9) calc(var(--d)*1.2) #2005047a}
+.tile svg{position:absolute;inset:4% 5%;width:90%;height:92%;pointer-events:none;font-family:inherit}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.dim .tile.stuck::after{background:#3a1a0c70}
+.tile.stuck{cursor:default}
+.tile.on{background:#ffe9a3;translate:calc(var(--d)*-.6) calc(var(--d)*-.9)}
+.tile.on::after,.tile.tip::after{box-shadow:0 0 0 calc(var(--tw)*.08) var(--or)}
+.tile.tip::after{animation:tip .55s ease-in-out 4 alternate}
+.tile:focus-visible{outline-offset:-3px;outline-color:#1f3f86}
+@keyframes tip{to{box-shadow:0 0 0 calc(var(--tw)*.16) var(--or)}}
+
+/* Accueil */
+#home{max-width:1000px;min-height:100%;margin:auto;padding:calc(20px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
+#home header{display:flex;flex-direction:column;align-items:center;gap:22px}
+h1{font-size:clamp(46px,13vw,76px);line-height:1;font-weight:900;letter-spacing:-.02em}
+#fan{--tw:clamp(50px,14vw,78px);--th:calc(var(--tw)*1.24);display:flex;justify-content:center;padding:8px 0 22px}
+#fan .tile{position:relative;flex:none;margin:0 calc(var(--tw)*.02)}
+#resume{width:100%;max-width:520px;align-self:center}
+#boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#boards button{display:grid;grid-template-rows:1fr auto;justify-items:center;gap:10px;padding:18px 10px 14px;background:var(--ombre);border-radius:18px;line-height:1.3}
+#boards button:active{background:#380807}
+#boards svg{width:100%;height:clamp(110px,30vw,170px)}
+#boards b{display:block;font-size:20px;font-weight:900}
+#boards span{display:block;font-size:15px;font-weight:500}
+#home footer{display:flex;justify-content:center;gap:12px;margin-top:auto}
+@media(min-width:760px){#boards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Partie */
+#game{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;position:relative}
+#game header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 8px}
+#game header .plain{justify-self:start}
+#clock{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+#left{justify-self:end;padding-right:10px}
+#table{display:grid;place-items:center;overflow:hidden}
+#board{position:relative}
+#game nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--ombre);padding:6px 8px;border-radius:20px 20px 0 0}
+#game nav button{min-height:56px;line-height:1.15;border-radius:14px}
+#game nav button:active{background:var(--laque)}
+#game nav small{display:block;font-size:13px;font-weight:500}
+#game nav button:disabled{opacity:.45;cursor:default}
+#toast{position:absolute;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));translate:-50% 0;z-index:9;width:max-content;max-width:88%;padding:9px 18px;border-radius:14px;background:var(--ivoire);color:#3b0a08;font-weight:700;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+
+/* Fenêtres */
+dialog{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:24px;background:var(--ivoire);color:#2e1512;color-scheme:light}
+dialog::backdrop{background:#2a0504b3}
+dialog p{margin-top:12px}
+dialog .main,#ask-buttons .main{width:100%;margin-top:20px;color:var(--ivoire)}
+#ask-buttons .plain{width:100%;margin-top:10px;text-decoration-color:#2e151280}
+.pairs{display:grid;gap:14px;margin:18px 0 4px;--tw:44px;--th:54px}
+.pairs div{display:grid;grid-template-columns:50px 50px 1fr;align-items:center;gap:6px;font-size:16px;line-height:1.35}
+.pairs .tile{position:relative}
+.pairs span:last-child{padding-left:8px}
+label{display:flex;align-items:center;gap:14px;min-height:52px;margin-top:8px}
+input[type=checkbox]{width:26px;height:26px;accent-color:var(--jade);flex:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

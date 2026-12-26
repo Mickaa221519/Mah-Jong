@@ -1,0 +1,18 @@
+// Hors connexion : tout est servi depuis le cache.
+// À chaque modification publiée, augmenter VERSION.
+const CACHE = 'mahjong-v1';
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
+  'js/app.js', 'js/engine.js', 'js/layouts.js', 'js/faces.js', 'js/glyphs.js',
+  'fonts/zen-maru-gothic-latin-500-normal.woff2', 'fonts/zen-maru-gothic-latin-700-normal.woff2', 'fonts/zen-maru-gothic-latin-900-normal.woff2',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png', 'icons/apple-touch-icon.png'];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  // Le domaine github.io est partagé avec d'autres applis : ne toucher qu'aux caches du mah-jong
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mahjong-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.open(CACHE).then(async c => (await c.match(e.request, { ignoreSearch: true })) || fetch(e.request)));
+});

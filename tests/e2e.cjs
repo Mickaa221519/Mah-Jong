@@ -1,0 +1,64 @@
+// Parcours complet dans un navigateur. Usage : node tests/e2e.cjs [dossier de captures]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const root = path.join(__dirname, '..'), shots = process.argv[2];
+const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const server = http.createServer((q, r) => {
+  const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html'));
+  if (!f.startsWith(root) || !fs.existsSync(f)) return r.writeHead(404).end();
+  r.writeHead(200, { 'content-type': mime[path.extname(f).slice(1)] || 'text/plain' }).end(fs.readFileSync(f));
+});
+const views = { telephone: [390, 844], petit: [360, 640], paysage: [844, 390], ordinateur: [1280, 800] };
+async function run(browser, url, name) {
+  const [width, height] = views[name], errors = [];
+  const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900 }), p = await ctx.newPage();
+  p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
+  const shot = n => shots && p.screenshot({ path: `${shots}/${name}-${n}.png` });
+  await p.goto(url); await p.evaluate(() => document.fonts.ready); await shot('accueil');
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'débordement');
+  await p.click('#open-help'); await shot('regles'); await p.click('#help .main');
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('mj-game')));
+  for (const id of ['tortue', 'papillon', 'pagode', 'jardin']) {
+    await p.click(`[data-id=${id}]`);
+    if (await p.locator('#ask').evaluate(d => d.open)) await p.click('#ask .main');
+    await shot(id);
+    const g = await p.evaluate(() => {
+      const t = document.querySelector('#table').getBoundingClientRect(), r = [...document.querySelectorAll('#board .tile')].map(e => e.getBoundingClientRect());
+      return { ok: r.every(b => b.left >= t.left && b.right <= t.right && b.top >= t.top && b.bottom <= t.bottom), w: r[0].width, n: r.length };
+    });
+    assert.ok(g.ok, `${id} dépasse de l'écran`);
+    console.log(name, id, `${g.n} tuiles de ${g.w.toFixed(0)} px`);
+    if (id !== 'jardin') { await p.click('#hint'); await p.locator('.tip').first().click({ force: true }); await p.locator('.tip').count(); await p.click('#back'); }
+  }
+  // Une paire, puis annuler, puis rechargement
+  const n0 = (await saved()).tiles.filter(t => !t.gone).length;
+  const pair = async () => {
+    const ids = await p.evaluate(async () => {
+      const e = await import('./js/engine.js'); return e.moves(JSON.parse(localStorage.getItem('mj-game')).tiles).map(m => m.map(t => t.id))[0];
+    });
+    if (!ids) return false;
+    for (const id of ids) await p.locator(`.tile[data-id="${id}"]:not([inert])`).click();
+    return true;
+  };
+  await pair(); assert.equal((await saved()).tiles.filter(t => !t.gone).length, n0 - 2);
+  await p.click('#undo'); assert.equal((await saved()).tiles.filter(t => !t.gone).length, n0);
+  await p.click('#mix'); assert.equal((await saved()).time >= 30, true); await p.click('#undo');
+  await pair(); await p.waitForTimeout(450); await p.reload();
+  await p.click('#resume'); assert.equal(await p.locator('#board .tile').count(), n0 - 2);
+  // Jusqu'à la victoire, en mélangeant si besoin
+  let stuck = false;
+  for (let i = 0; i < 200 && await saved(); i++) if (!await pair()) { if (!stuck) await shot('bloque'); stuck = true; await p.click('#ask .main'); }
+  await p.locator('#ask[open]').waitFor(); await shot('gagne');
+  assert.match(await p.textContent('#ask-title'), /vidé/);
+  await p.click('#ask .plain'); assert.match(await p.textContent('[data-id=jardin]'), /Record/);
+  // Hors connexion
+  await p.evaluate(() => navigator.serviceWorker.ready); await ctx.setOffline(true); await p.reload();
+  assert.equal(await p.locator('#boards button').count(), 4);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+}
+server.listen(0, async () => {
+  const url = `http://localhost:${server.address().port}/`, b = await chromium.launch();
+  const r = await Promise.allSettled(Object.keys(views).map(v => run(b, url, v)));
+  r.forEach((x, i) => console.log(Object.keys(views)[i], x.status === 'fulfilled' ? 'OK' : x.reason.stack));
+  await b.close(); server.close(); process.exit(r.every(x => x.status === 'fulfilled') ? 0 : 1);
+});
