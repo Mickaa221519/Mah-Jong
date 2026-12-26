@@ -1,18 +1,21 @@
 @font-face{font-family:"Zen Maru Gothic";font-weight:500;font-display:swap;src:url(../fonts/zen-maru-gothic-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Zen Maru Gothic";font-weight:700;font-display:swap;src:url(../fonts/zen-maru-gothic-latin-700-normal.woff2) format("woff2")}
 @font-face{font-family:"Zen Maru Gothic";font-weight:900;font-display:swap;src:url(../fonts/zen-maru-gothic-latin-900-normal.woff2) format("woff2")}
-/* Une seule palette, de jour comme de nuit : la laque de la table */
-:root{color-scheme:dark;--laque:#7d1a16;--ombre:#4a0c0a;--ivoire:#fbf6e6;--tranche:#d9cba4;--jade:#17805a;--jade-fonce:#0c5239;--or:#ffc83d}
+/* Une seule palette, de jour comme de nuit : celle de l’icône, rouge profond et or */
+:root{color-scheme:dark;--laque:#7d1512;--fond:#4a0808;--ombre:#300505;--dore:#f0bf55;--filet:#b8792a;--ivoire:#fbf6e6;--tranche:#d9cba4;--jade:#17805a;--jade-fonce:#0c5239;--or:#ffc83d}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--laque);color:var(--ivoire);font:500 17px/1.5 "Zen Maru Gothic",ui-rounded,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--fond);color:var(--ivoire);font:500 17px/1.5 "Zen Maru Gothic",ui-rounded,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,p{margin:0}
 h2{font-size:22px;line-height:1.2;font-weight:700}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:none;cursor:pointer;min-height:48px;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--or);outline-offset:3px}
 .main{background:var(--jade);border-radius:14px;padding:10px 22px;box-shadow:0 5px 0 var(--jade-fonce)}
 .main:active{transform:translateY(4px);box-shadow:0 1px 0 var(--jade-fonce)}
+#home .main{background:linear-gradient(#f9d67c,#dc9a34);color:#3a0705;box-shadow:0 5px 0 #8a5216}
+#home .main:active{box-shadow:0 1px 0 #8a5216}
+#home .second{background:none;color:var(--dore);box-shadow:inset 0 0 0 2px var(--filet)}
 .plain{padding:0 12px;text-decoration:underline;text-decoration-color:#fbf6e680;text-underline-offset:5px}
 
 /* Tuile : face ivoire, tranche ivoire puis dos de jade */
@@ -30,29 +33,35 @@ button{font:inherit;font-weight:700;color:inherit;border:0;background:none;curso
 
 /* Accueil */
 #home{max-width:1000px;min-height:100%;margin:auto;padding:calc(20px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:18px}
-#home header{display:flex;flex-direction:column;align-items:center;gap:22px}
-h1{font-size:clamp(46px,13vw,76px);line-height:1;font-weight:900;letter-spacing:-.02em}
-#fan{--tw:clamp(50px,14vw,78px);--th:calc(var(--tw)*1.24);display:flex;justify-content:center;padding:8px 0 22px}
-#fan .tile{position:relative;flex:none;margin:0 calc(var(--tw)*.02)}
+#home{position:relative;isolation:isolate}
+#home h1{margin:-14px 0 -6px;text-align:center;line-height:0}
+#home h1 img{width:min(108%,50dvh,520px);height:auto;margin:0 -4%}
+#home h2{color:var(--dore)}
+#petals{position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none}
+#petals i{position:absolute;top:-30px;width:20px;height:13px;border-radius:90% 10% 90% 10%;background:linear-gradient(120deg,#ffc4d6,#e8799f);animation:fall linear infinite}
+@keyframes fall{to{transform:translate(-90px,var(--h,1100px)) rotate(520deg)}}
 #resume{width:100%;max-width:520px;align-self:center}
 #boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-#boards button{display:grid;grid-template-rows:1fr auto;justify-items:center;gap:10px;padding:18px 10px 14px;background:var(--ombre);border-radius:18px;line-height:1.3}
-#boards button:active{background:#380807}
+#boards button{display:grid;grid-template-rows:1fr auto;justify-items:center;gap:10px;padding:18px 10px 14px;background:var(--ombre);border-radius:18px;line-height:1.3;box-shadow:inset 0 0 0 2px var(--filet)}
+#boards button:active{background:#5c0d0b}
 #boards svg{width:100%;height:clamp(110px,30vw,170px)}
-#boards b{display:block;font-size:20px;font-weight:900}
+#boards b{display:block;color:var(--dore);font-size:20px;font-weight:900}
 #boards span{display:block;font-size:15px;font-weight:500}
+#spread{display:grid;grid-template-columns:1fr auto;gap:12px;width:100%;max-width:520px;align-self:center;margin-top:6px}
+#spread:has(#open-install[hidden]){grid-template-columns:1fr}
+#offline{text-align:center;font-size:15px}
 #home footer{display:flex;justify-content:center;gap:12px;margin-top:auto}
 @media(min-width:760px){#boards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* Partie */
-#game{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;position:relative}
+#game{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);user-select:none;-webkit-user-select:none;position:relative;background:radial-gradient(ellipse at 50% 42%,#9a1d17,var(--laque) 45%,var(--fond))}
 #game header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 8px}
 #game header .plain{justify-self:start}
-#clock{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
+#clock{color:var(--dore);font-size:24px;font-weight:900;font-variant-numeric:tabular-nums}
 #left{justify-self:end;padding-right:10px}
 #table{display:grid;place-items:center;overflow:hidden}
 #board{position:relative}
-#game nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--ombre);padding:6px 8px;border-radius:20px 20px 0 0}
+#game nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--ombre);padding:6px 8px;border-radius:20px 20px 0 0;box-shadow:inset 0 2px 0 var(--filet)}
 #game nav button{min-height:56px;line-height:1.15;border-radius:14px}
 #game nav button:active{background:var(--laque)}
 #game nav small{display:block;font-size:13px;font-weight:500}
@@ -64,6 +73,8 @@ h1{font-size:clamp(46px,13vw,76px);line-height:1;font-weight:900;letter-spacing:
 dialog{width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:22px;padding:24px;background:var(--ivoire);color:#2e1512;color-scheme:light}
 dialog::backdrop{background:#2a0504b3}
 dialog p{margin-top:12px}
+dialog h3{margin:18px 0 0;font-size:17px}
+dialog h3+p{margin-top:2px}
 dialog .main,#ask-buttons .main{width:100%;margin-top:20px;color:var(--ivoire)}
 #ask-buttons .plain{width:100%;margin-top:10px;text-decoration-color:#2e151280}
 .pairs{display:grid;gap:14px;margin:18px 0 4px;--tw:44px;--th:54px}
@@ -72,4 +83,4 @@ dialog .main,#ask-buttons .main{width:100%;margin-top:20px;color:var(--ivoire)}
 .pairs span:last-child{padding-left:8px}
 label{display:flex;align-items:center;gap:14px;min-height:52px;margin-top:8px}
 input[type=checkbox]{width:26px;height:26px;accent-color:var(--jade);flex:none}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#petals{display:none}}

@@ -1,7 +1,7 @@
 // Parcours complet dans un navigateur. Usage : node tests/e2e.cjs [dossier de captures]
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..'), shots = process.argv[2];
-const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webmanifest: 'application/manifest+json' };
+const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webp: 'image/webp', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
 const server = http.createServer((q, r) => {
   const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html'));
   if (!f.startsWith(root) || !fs.existsSync(f)) return r.writeHead(404).end();
@@ -50,9 +50,17 @@ async function run(browser, url, name) {
   await p.locator('#ask[open]').waitFor(); await shot('gagne');
   assert.match(await p.textContent('#ask-title'), /vidé/);
   await p.click('#ask .plain'); assert.match(await p.textContent('[data-id=jardin]'), /Record/);
+  // Partage et installation
+  await p.evaluate(() => { navigator.share = async d => { window.shared = d; }; }); await p.click('#share');
+  assert.equal(await p.evaluate(() => window.shared.url), url);
+  await p.click('#open-install'); await shot('installer');
+  if (await p.locator('#install').evaluate(d => d.open)) await p.click('#install .main');
   // Hors connexion
+  await p.locator('#offline').waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready); await ctx.setOffline(true); await p.reload();
   assert.equal(await p.locator('#boards button').count(), 4);
+  assert.ok(await p.evaluate(() => document.querySelector('h1 img').decode().then(() => true)));
+  await p.click('[data-id=pagode]'); assert.equal(await p.locator('#board .tile').count(), 60);
   assert.deepEqual(errors, []);
   await ctx.close();
 }

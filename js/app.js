@@ -177,7 +177,6 @@ function undo() {
 
 function mix() {
   picked = null;
-
   game.history.push({ before: game.tiles.map(t => ({ ...t })) });
   game.tiles = remix(game.tiles, positions(game.layout, game.tall));
   game.time += MIX_COST;
@@ -253,7 +252,6 @@ new ResizeObserver(() => {
   for (const t of game.tiles) if (nodes.has(t.id)) place(nodes.get(t.id), t);
 }).observe($('table'));
 
-$('fan').innerHTML = ['c1', 'd1', 'b1', 'r1', 'f1'].map(still).join('');
 $('help-pairs').innerHTML = [
   ['c5', 'c5', 'Deux tuiles identiques vont ensemble.'],
   ['f1', 'f3', 'Fleurs, fond rose : elles vont toutes ensemble.'],
@@ -261,4 +259,26 @@ $('help-pairs').innerHTML = [
 ].map(([a, b, txt]) => `<div>${still(a)}${still(b)}<span>${txt}</span></div>`).join('');
 showHome();
 
+$('petals').innerHTML = [[8, 17, 2], [27, 23, 11], [48, 19, 6], [66, 25, 16], [83, 18, 9], [96, 21, 1]]
+  .map(([x, d, w]) => `<i style="left:${x}%;animation-duration:${d}s;animation-delay:-${w}s"></i>`).join('');
+
+// ---------- Partager et installer ----------
+$('share').onclick = async () => {
+  const url = location.origin + location.pathname.replace(/index\.html$/, '');
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Mah-jong solitaire', text: 'Un mah-jong gratuit, sans pub, qui marche sans connexion :', url });
+    await navigator.clipboard.writeText(url);
+    $('share').textContent = 'Lien copié';
+    setTimeout(() => { $('share').textContent = 'Partager le jeu'; }, 2000);
+  } catch (e) {
+    if (e.name !== 'AbortError') ask('Partager le jeu', `Envoie cette adresse : ${url}`, [['Fermer', () => {}]]);
+  }
+};
+let prompt = null;   // Android et ordinateur : installation proposée par le navigateur
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); prompt = e; });
+addEventListener('appinstalled', () => { $('open-install').hidden = true; });
+$('open-install').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('open-install').onclick = () => { if (prompt) { prompt.prompt(); prompt = null; } else $('install').showModal(); };
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(() => { $('offline').hidden = false; });
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

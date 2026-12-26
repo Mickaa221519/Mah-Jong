@@ -7,6 +7,10 @@ Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En frança
 - **Indice** (+15 s), **Annuler** (gratuit), **Mélanger** (+30 s).
 - Chrono, record par plateau, partie reprise là où tu l'as laissée. Tout reste sur l'appareil.
 
+## Jouer et partager
+
+https://mickaa221519.github.io/mah-jong/ : le bouton **Partager le jeu** envoie ce lien. Après une première ouverture avec connexion, le jeu marche sans.
+
 ## Installer sur le téléphone
 
 **iPhone** : ouvre l'adresse du jeu dans Safari → **Partager** → **Sur l'écran d'accueil**.
@@ -19,4 +23,5 @@ Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En frança
 - Donne soluble : le plateau est démonté au hasard, deux tuiles libres à la fois, et chaque paire est posée dans cet ordre.
 - Tests : `npm test` (règles) ; `node tests/e2e.cjs` (parcours complet, Playwright requis).
 - À chaque publication, augmenter `CACHE` dans `sw.js`, sinon les téléphones gardent l'ancienne version.
+- Icônes et décor : `python3 tools/build_icons.py`, d'après `tools/icon-source.png`.
 - Polices sous licence SIL OFL 1.1 : Zen Maru Gothic et LXGW WenKai TC (caractères des tuiles), licences dans `fonts/`.

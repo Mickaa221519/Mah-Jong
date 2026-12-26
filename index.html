@@ -4,9 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mah-jong solitaire</title>
-<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec quatre plateaux (Jardin, Pagode, Papillon, Tortue), indice, annuler, mélanger, chrono et meilleurs temps. Table en laque rouge et tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
+<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec quatre plateaux (Jardin, Pagode, Papillon, Tortue), indice, annuler, mélanger, chrono et meilleurs temps. Accueil illustré rouge et or avec pagode, lune et cerisier, tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
 <meta name="description" content="Mah-jong solitaire en français, sans pub, jouable hors connexion.">
-<meta name="theme-color" content="#7d1a16">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mah-jong solitaire">
+<meta property="og:description" content="Quatre plateaux, en français, sans pub. S’installe sur le téléphone et se joue sans connexion.">
+<meta property="og:url" content="https://mickaa221519.github.io/mah-jong/">
+<meta property="og:image" content="https://mickaa221519.github.io/mah-jong/img/partage.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#4a0808">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,13 +26,13 @@
 </head>
 <body>
 <main id="home">
-  <header>
-    <h1>Mah-jong</h1>
-    <div id="fan" aria-hidden="true"></div>
-  </header>
+  <div id="petals" aria-hidden="true"></div>
+  <h1><img src="img/accueil.webp" width="900" height="898" alt="Mah-jong"></h1>
   <button id="resume" class="main" hidden></button>
   <h2>Choisis un plateau</h2>
   <div id="boards"></div>
+  <div id="spread"><button id="share" class="main">Partager le jeu</button><button id="open-install" class="main second">Installer</button></div>
+  <p id="offline" hidden>Prêt à jouer hors connexion</p>
   <footer><button id="open-help" class="plain">Règles du jeu</button><button id="open-options" class="plain">Réglages</button></footer>
 </main>
 
@@ -57,6 +65,16 @@
   <label><input type="checkbox" id="opt-dim"> Assombrir les tuiles bloquées</label>
   <label><input type="checkbox" id="opt-sound"> Bruit des tuiles</label>
   <form method="dialog"><button class="main">Fermer</button></form>
+</dialog>
+
+<dialog id="install">
+  <h2>Installer le jeu</h2>
+  <p>Une fois installé, le jeu a son icône et marche sans connexion.</p>
+  <h3>Sur iPhone</h3>
+  <p>Ouvre cette page dans Safari, touche Partager (le carré avec une flèche), puis «&nbsp;Sur l’écran d’accueil&nbsp;».</p>
+  <h3>Sur Android</h3>
+  <p>Ouvre cette page dans Chrome, touche le menu ⋮, puis «&nbsp;Installer l’application&nbsp;».</p>
+  <form method="dialog"><button class="main">Compris</button></form>
 </dialog>
 
 <dialog id="ask">
