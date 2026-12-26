@@ -280,5 +280,22 @@ addEventListener('appinstalled', () => { $('open-install').hidden = true; });
 $('open-install').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 $('open-install').onclick = () => { if (prompt) { prompt.prompt(); prompt = null; } else $('install').showModal(); };
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.ready.then(() => { $('offline').hidden = false; });
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---------- Hors connexion et mises à jour ----------
+// Une nouvelle version se télécharge en arrière-plan puis attend ; un bandeau sur l'accueil
+// propose de l'appliquer tout de suite (sinon elle s'applique au prochain lancement).
+async function setupUpdates() {
+  const sw = navigator.serviceWorker;
+  sw.ready.then(() => { $('offline').hidden = false; });
+  let asked = false;   // ne recharger qu'après un toucher sur le bandeau, pas à la première installation
+  sw.addEventListener('controllerchange', () => { if (asked) { asked = false; location.reload(); } });
+  try {
+    const reg = await sw.register('sw.js');
+    const offer = () => { if (reg.waiting && sw.controller) $('update').hidden = false; };
+    $('update').onclick = () => { if (!reg.waiting) return; $('update').disabled = asked = true; if (game) save(); reg.waiting.postMessage('SKIP'); };
+    offer();
+    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') offer(); }); });
+    // Une appli installée reste souvent ouverte en arrière-plan : on vérifie au retour
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  } catch { /* hors connexion ou non pris en charge */ }
+}
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) setupUpdates();

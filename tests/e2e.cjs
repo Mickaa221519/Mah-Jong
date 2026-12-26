@@ -2,10 +2,11 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..'), shots = process.argv[2];
 const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', woff2: 'font/woff2', webp: 'image/webp', jpg: 'image/jpeg', webmanifest: 'application/manifest+json' };
+let version = '';   // simule la publication d'une nouvelle version
 const server = http.createServer((q, r) => {
   const f = path.join(root, q.url.split('?')[0].replace(/\/$/, '/index.html'));
   if (!f.startsWith(root) || !fs.existsSync(f)) return r.writeHead(404).end();
-  r.writeHead(200, { 'content-type': mime[path.extname(f).slice(1)] || 'text/plain' }).end(fs.readFileSync(f));
+  r.writeHead(200, { 'content-type': mime[path.extname(f).slice(1)] || 'text/plain' }).end(f.endsWith('sw.js') ? fs.readFileSync(f, 'utf8').replace(/(mahjong-v\d+)/, '$1' + version) : fs.readFileSync(f));
 });
 const views = { telephone: [390, 844], petit: [360, 640], paysage: [844, 390], ordinateur: [1280, 800] };
 async function run(browser, url, name) {
@@ -64,9 +65,30 @@ async function run(browser, url, name) {
   assert.deepEqual(errors, []);
   await ctx.close();
 }
+async function update(browser, url) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), bar = p.locator('#update');
+  const caches = () => p.evaluate(async () => (await window.caches.keys()).join());
+  await p.goto(url); await p.locator('#offline').waitFor(); await p.reload(); await p.waitForTimeout(400);
+  assert.equal(await bar.isVisible(), false, 'pas de bandeau sans nouveauté');
+  await p.click('[data-id=pagode]'); await p.click('#hint'); await p.click('#back');
+  version = 'b';
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));   // retour dans l'appli
+  await bar.waitFor(); if (shots) await p.screenshot({ path: `${shots}/maj.png` });
+  await p.click('#resume'); assert.equal(await bar.isVisible(), false, 'jamais par-dessus le plateau'); await p.click('#back');
+  await p.reload(); await bar.waitFor();   // toujours proposé tant qu'on ne l'a pas touché
+  await Promise.all([p.waitForEvent('load'), bar.click()]);
+  await p.locator('#resume').waitFor(); assert.equal(await bar.isVisible(), false);
+  assert.match(await caches(), /^mahjong-v\d+b$/);
+  await p.evaluate(async () => { for (const k of await window.caches.keys()) await window.caches.delete(k); });
+  await p.reload(); await p.waitForTimeout(400); await ctx.setOffline(true); await p.reload();
+  assert.equal(await p.locator('#boards button').count(), 4, 'cache reconstitué');
+  await ctx.close();
+}
 server.listen(0, async () => {
   const url = `http://localhost:${server.address().port}/`, b = await chromium.launch();
   const r = await Promise.allSettled(Object.keys(views).map(v => run(b, url, v)));
   r.forEach((x, i) => console.log(Object.keys(views)[i], x.status === 'fulfilled' ? 'OK' : x.reason.stack));
-  await b.close(); server.close(); process.exit(r.every(x => x.status === 'fulfilled') ? 0 : 1);
+  const maj = await update(b, url).then(() => 'OK', e => e.stack);
+  console.log('mise à jour', maj);
+  await b.close(); server.close(); process.exit(r.every(x => x.status === 'fulfilled') && maj === 'OK' ? 0 : 1);
 });

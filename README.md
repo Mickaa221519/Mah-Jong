@@ -22,6 +22,6 @@ https://mickaa221519.github.io/Mah-Jong/ : le bouton **Partager le jeu** envoie 
 - `js/engine.js` : règles et donnes ; `js/layouts.js` : plateaux ; `js/faces.js` : dessin des tuiles ; `js/app.js` : interface.
 - Donne soluble : le plateau est démonté au hasard, deux tuiles libres à la fois, et chaque paire est posée dans cet ordre.
 - Tests : `npm test` (règles) ; `node tests/e2e.cjs` (parcours complet, Playwright requis).
-- À chaque publication, augmenter `CACHE` dans `sw.js`, sinon les téléphones gardent l'ancienne version.
+- À chaque publication, augmenter `CACHE` dans `sw.js` : le bandeau « Nouvelle version disponible » s'affiche alors chez les joueurs. Sans ça, ils gardent l'ancienne version.
 - Icônes et décor : `python3 tools/build_icons.py`, d'après `tools/icon-source.png`.
 - Polices sous licence SIL OFL 1.1 : Zen Maru Gothic et LXGW WenKai TC (caractères des tuiles), licences dans `fonts/`.
