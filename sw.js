@@ -1,6 +1,6 @@
 // Hors connexion : tout est servi depuis le cache.
 // À chaque modification publiée, augmenter VERSION.
-const CACHE = 'mahjong-v3';
+const CACHE = 'mahjong-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/engine.js', 'js/layouts.js', 'js/faces.js', 'js/glyphs.js',
   'fonts/zen-maru-gothic-latin-500-normal.woff2', 'fonts/zen-maru-gothic-latin-700-normal.woff2', 'fonts/zen-maru-gothic-latin-900-normal.woff2',

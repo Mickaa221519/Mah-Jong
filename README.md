@@ -9,7 +9,7 @@ Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En frança
 
 ## Jouer et partager
 
-https://mickaa221519.github.io/mah-jong/ : le bouton **Partager le jeu** envoie ce lien. Après une première ouverture avec connexion, le jeu marche sans.
+https://mickaa221519.github.io/Mah-Jong/ : le bouton **Partager le jeu** envoie ce lien. Après une première ouverture avec connexion, le jeu marche sans.
 
 ## Installer sur le téléphone
 
