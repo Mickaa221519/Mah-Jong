@@ -206,6 +206,15 @@ function ask(title, text, buttons) {
   $('ask').showModal();
 }
 
+/** Chrono arrêté (une fenêtre est ouverte) et tuiles cachées jusqu'à la reprise. */
+function pause() {
+  if (!playing || !game || $('ask').open) return;
+  save();
+  $('board').classList.add('paused');
+  ask('Partie en pause', `${layoutOf(game.layout).name}, ${remaining()} tuiles restantes, ${fmt(game.time)} au chrono.`,
+    [['Reprendre', () => {}], ['Revenir aux plateaux', showHome]]);
+}
+
 function checkEnd() {
   if (!remaining()) {
     const id = game.layout, time = Math.floor(game.time), old = best[id], record = !old || time < old;
@@ -232,6 +241,8 @@ $('boards').addEventListener('click', e => {
 $('resume').onclick = showGame;
 $('back').onclick = showHome;
 $('hint').onclick = () => playing && hint();
+$('pause').onclick = pause;
+$('ask').addEventListener('close', () => $('board').classList.remove('paused'));
 $('undo').onclick = () => playing && undo();
 $('mix').onclick = () => playing && mix();
 $('open-help').onclick = () => $('help').showModal();
@@ -243,9 +254,9 @@ for (const k of ['dim', 'sound']) {
 // Le choix en fin de partie est obligatoire : la touche Échap ne ferme pas la fenêtre
 $('ask').addEventListener('cancel', e => e.preventDefault());
 
-// Le chrono s'arrête quand l'appli passe en arrière-plan ou qu'une fenêtre est ouverte
+// Le chrono s'arrête quand une fenêtre est ouverte ; quitter l'appli met la partie en pause
 setInterval(() => { if (playing && !document.hidden && !$('ask').open) { game.time++; tick(); if (game.time % 5 === 0) save(); } }, 1000);
-document.addEventListener('visibilitychange', () => { if (document.hidden && game) save(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && game) { save(); pause(); } });
 new ResizeObserver(() => {
   if (!playing) return;
   measure();

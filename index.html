@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mah-jong solitaire</title>
-<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec quatre plateaux (Jardin, Pagode, Papillon, Tortue), indice, annuler, mélanger, chrono et meilleurs temps. Accueil illustré rouge et or avec pagode, lune et cerisier, tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
+<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec quatre plateaux (Jardin, Pagode, Papillon, Tortue), indice, annuler, mélanger, pause, chrono et meilleurs temps. Accueil illustré rouge et or avec pagode, lune et cerisier, tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
 <meta name="description" content="Mah-jong solitaire en français, sans pub, jouable hors connexion.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mah-jong solitaire">
@@ -40,7 +40,7 @@
 <main id="game" hidden>
   <header>
     <button id="back" class="plain">Plateaux</button>
-    <p id="clock" role="timer">0:00</p>
+    <div id="time"><p id="clock" role="timer">0:00</p><button id="pause" aria-label="Mettre en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
     <p id="left"></p>
   </header>
   <div id="table"><div id="board"></div></div>

@@ -5,6 +5,7 @@ Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En frança
 - **Quatre plateaux** : Jardin (56 tuiles), Pagode (60), Papillon (80), Tortue (144).
 - **Toujours une solution au départ**, et après chaque mélange.
 - **Indice** (+15 s), **Annuler** (gratuit), **Mélanger** (+30 s).
+- **Pause** : chrono arrêté et tuiles retournées ; automatique quand on quitte l'appli.
 - Chrono, record par plateau, partie reprise là où tu l'as laissée. Tout reste sur l'appareil.
 
 ## Jouer et partager

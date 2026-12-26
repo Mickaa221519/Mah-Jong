@@ -51,6 +51,17 @@ async function run(browser, url, name) {
   await p.locator('#ask[open]').waitFor(); await shot('gagne');
   assert.match(await p.textContent('#ask-title'), /vidé/);
   await p.click('#ask .plain'); assert.match(await p.textContent('[data-id=jardin]'), /Record/);
+  // Pause : chrono arrêté, tuiles cachées, automatique en quittant l'appli
+  await p.click('[data-id=pagode]'); await p.click('#hint'); await p.click('#pause'); await shot('pause');
+  const t0 = await p.textContent('#clock');
+  assert.equal(await p.locator('.tile svg').evaluateAll(l => l.filter(e => e.closest('#board') && getComputedStyle(e).visibility !== 'hidden').length), 0);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(2300);
+  assert.equal(await p.textContent('#clock'), t0, 'chrono arrêté');
+  await p.click('#ask .main'); await p.locator('.paused').waitFor({ state: 'detached', timeout: 1000 });
+  await p.waitForTimeout(1300); assert.notEqual(await p.textContent('#clock'), t0, 'chrono reparti');
+  await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; });
+  assert.equal(await p.locator('.paused').count(), 1, 'pause automatique');
+  await p.click('#ask .plain'); assert.ok(await p.isVisible('#resume'));
   // Partage et installation
   await p.evaluate(() => { navigator.share = async d => { window.shared = d; }; }); await p.click('#share');
   assert.equal(await p.evaluate(() => window.shared.url), url);
@@ -61,7 +72,7 @@ async function run(browser, url, name) {
   await p.evaluate(() => navigator.serviceWorker.ready); await ctx.setOffline(true); await p.reload();
   assert.equal(await p.locator('#boards button').count(), 4);
   assert.ok(await p.evaluate(() => document.querySelector('h1 img').decode().then(() => true)));
-  await p.click('[data-id=pagode]'); assert.equal(await p.locator('#board .tile').count(), 60);
+  await p.click('#resume'); assert.equal(await p.locator('#board .tile').count(), 60);
   assert.deepEqual(errors, []);
   await ctx.close();
 }
