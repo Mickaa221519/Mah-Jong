@@ -2,7 +2,7 @@
 
 Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En français, sans pub, sans compte, jouable hors connexion.
 
-- **Quatre plateaux** : Jardin (56 tuiles), Pagode (60), Papillon (80), Tortue (144).
+- **Douze plateaux**, de 56 à 144 tuiles. Facile : Pagode, Cœur, Lune. Moyen : Torii, Jardin, Lanterne, Poisson, Dragon, Pyramide. Difficile : Papillon, Forteresse, Tortue.
 - **Toujours une solution au départ**, et après chaque mélange.
 - **Indice** (+15 s), **Annuler** (gratuit), **Mélanger** (+30 s).
 - **Pause** : chrono arrêté et tuiles retournées ; automatique quand on quitte l'appli.
@@ -22,6 +22,7 @@ https://mickaa221519.github.io/Mah-Jong/ : le bouton **Partager le jeu** envoie 
 - Site statique : HTML, CSS, JavaScript (modules), service worker. Aucune dépendance.
 - `js/engine.js` : règles et donnes ; `js/layouts.js` : plateaux ; `js/faces.js` : dessin des tuiles ; `js/app.js` : interface.
 - Donne soluble : le plateau est démonté au hasard, deux tuiles libres à la fois, et chaque paire est posée dans cet ordre.
+- Niveaux mesurés par simulation : `node tools/difficulty.mjs`.
 - Tests : `npm test` (règles) ; `node tests/e2e.cjs` (parcours complet, Playwright requis).
 - À chaque publication, augmenter `CACHE` dans `sw.js` : le bandeau « Nouvelle version disponible » s'affiche alors chez les joueurs. Sans ça, ils gardent l'ancienne version.
 - Icônes et décor : `python3 tools/build_icons.py`, d'après `tools/icon-source.png`.

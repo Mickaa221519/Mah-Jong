@@ -14,11 +14,11 @@ async function run(browser, url, name) {
   const ctx = await browser.newContext({ viewport: { width, height }, hasTouch: width < 900 }), p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message)); p.on('console', m => m.type() === 'error' && errors.push(m.text()));
   const shot = n => shots && p.screenshot({ path: `${shots}/${name}-${n}.png` });
-  await p.goto(url); await p.evaluate(() => document.fonts.ready); await shot('accueil');
+  await p.goto(url); await p.evaluate(() => document.fonts.ready); await shot('accueil'); if (shots) await p.screenshot({ path: `${shots}/${name}-long.png`, fullPage: true });
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'débordement');
   await p.click('#open-help'); await shot('regles'); await p.click('#help .main');
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('mj-game')));
-  for (const id of ['tortue', 'papillon', 'pagode', 'jardin']) {
+  for (const id of ['tortue', 'papillon', 'forteresse', 'pyramide', 'dragon', 'poisson', 'lanterne', 'lune', 'coeur', 'torii', 'pagode', 'jardin']) {
     await p.click(`[data-id=${id}]`);
     if (await p.locator('#ask').evaluate(d => d.open)) await p.click('#ask .main');
     await shot(id);
@@ -70,7 +70,7 @@ async function run(browser, url, name) {
   // Hors connexion
   await p.locator('#offline').waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready); await ctx.setOffline(true); await p.reload();
-  assert.equal(await p.locator('#boards button').count(), 4);
+  assert.equal(await p.locator('#boards button').count(), 12);
   assert.ok(await p.evaluate(() => document.querySelector('h1 img').decode().then(() => true)));
   await p.click('#resume'); assert.equal(await p.locator('#board .tile').count(), 60);
   assert.deepEqual(errors, []);
@@ -92,7 +92,7 @@ async function update(browser, url) {
   assert.match(await caches(), /^mahjong-v\d+b$/);
   await p.evaluate(async () => { for (const k of await window.caches.keys()) await window.caches.delete(k); });
   await p.reload(); await p.waitForTimeout(400); await ctx.setOffline(true); await p.reload();
-  assert.equal(await p.locator('#boards button').count(), 4, 'cache reconstitué');
+  assert.equal(await p.locator('#boards button').count(), 12, 'cache reconstitué');
   await ctx.close();
 }
 server.listen(0, async () => {

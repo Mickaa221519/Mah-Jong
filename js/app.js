@@ -1,4 +1,4 @@
-import { LAYOUTS, positions } from './layouts.js';
+import { LAYOUTS, LEVELS, positions } from './layouts.js';
 import { deal, isFree, key, moves, remix } from './engine.js';
 import { faceName, faceSvg } from './faces.js';
 
@@ -58,7 +58,8 @@ function showHome() {
   $('game').hidden = true; $('home').hidden = false;
   $('resume').hidden = !game;
   if (game) $('resume').textContent = `Reprendre ${layoutOf(game.layout).name}, ${remaining()} tuiles, ${fmt(game.time)}`;
-  $('boards').innerHTML = LAYOUTS.map(l => `<button data-id="${l.id}">${preview(l.id)}<div><b>${l.name}</b><span>${l.note}</span><span>${l.tiles.length} tuiles</span><span>${best[l.id] ? `Record ${fmt(best[l.id])}` : 'Pas encore de record'}</span></div></button>`).join('');
+  const card = l => `<button data-id="${l.id}">${preview(l.id)}<div><b>${l.name}</b><span>${l.tiles.length} tuiles</span><span>${best[l.id] ? `Record ${fmt(best[l.id])}` : ''}</span></div></button>`;
+  $('boards').innerHTML = LEVELS.map(v => `<h3>${v}</h3>` + LAYOUTS.filter(l => l.level === v).sort((a, b) => a.tiles.length - b.tiles.length).map(card).join('')).join('');
 }
 
 function start(id) {
