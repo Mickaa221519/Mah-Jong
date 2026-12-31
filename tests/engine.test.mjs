@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LAYOUTS, positions } from '../js/layouts.js';
-import { allPairs, deal, freeTiles, isFree, key, moves, remix } from '../js/engine.js';
+import { allPairs, deal, dealUnlike, likeness, freeTiles, isFree, key, moves, remix } from '../js/engine.js';
 
 const rng = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const overlap = (a, b) => Math.max(0, 2 - Math.abs(a.x - b.x)) * Math.max(0, 2 - Math.abs(a.y - b.y));
@@ -108,4 +108,14 @@ test('fleurs entre elles, saisons entre elles', () => {
   assert.equal(key('f1'), key('f4'));
   assert.notEqual(key('f1'), key('s1'));
   assert.notEqual(key('b1'), key('b2'));
+});
+
+for (const l of LAYOUTS) test(`${l.name} : rejouer donne d'autres tuiles`, () => {
+  const pos = positions(l.id, true), rnd = rng(7);
+  let prev = deal(pos, rnd);
+  for (let i = 0; i < 15; i++) {
+    const next = dealUnlike(pos, prev, rnd);
+    assert.ok(likeness(next, prev) <= pos.length * .04, `${likeness(next, prev)} tuiles au même endroit`);
+    prev = next;
+  }
 });

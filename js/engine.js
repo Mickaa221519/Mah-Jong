@@ -71,6 +71,24 @@ export function deal(places, rnd = Math.random) {
   return shuffled(tiles, rnd).map((t, id) => ({ id, ...t }));
 }
 
+const spot = t => `${t.x},${t.y},${t.z}`;
+/** Tuiles de même famille posées au même endroit dans deux donnes. */
+export function likeness(a, b) {
+  const at = new Map(b.map(t => [spot(t), key(t.face)]));
+  return a.filter(t => at.get(spot(t)) === key(t.face)).length;
+}
+/** Donne vraiment différente de la précédente : la moins ressemblante de plusieurs tirages. */
+export function dealUnlike(places, previous, rnd = Math.random) {
+  let best = deal(places, rnd);
+  if (!previous?.length) return best;
+  let low = likeness(best, previous);
+  for (let i = 0; i < 9 && low; i++) {
+    const d = deal(places, rnd), n = likeness(d, previous);
+    if (n < low) { low = n; best = d; }
+  }
+  return best;
+}
+
 /**
  * Remélange les tuiles restantes, avec au moins une solution garantie.
  * Si leurs places actuelles ne le permettent pas (deux tuiles empilées, par ex.),

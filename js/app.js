@@ -1,5 +1,5 @@
 import { LAYOUTS, LEVELS, positions } from './layouts.js';
-import { deal, isFree, key, moves, remix } from './engine.js';
+import { dealUnlike, isFree, key, moves, remix } from './engine.js';
 import { faceName, faceSvg } from './faces.js';
 
 const $ = id => document.getElementById(id);
@@ -11,6 +11,7 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem('mj-' + k)
 const store = (k, v) => { try { v == null ? localStorage.removeItem('mj-' + k) : localStorage.setItem('mj-' + k, JSON.stringify(v)); } catch { /* stockage indisponible : on joue quand même */ } };
 
 let best = load('best', {});
+const last = load('last', {});   // dernière donne de chaque plateau, pour ne pas la resservir
 const options = { dim: true, sound: true, ...load('options', {}) };
 /** Partie en cours : { layout, tall, tiles, time, history } */
 let game = load('game', null);
@@ -64,7 +65,9 @@ function showHome() {
 
 function start(id) {
   const tall = innerHeight > innerWidth;
-  game = { layout: id, tall, tiles: deal(positions(id, tall)), time: 0, history: [] };
+  const tiles = dealUnlike(positions(id, tall), last[id]);
+  last[id] = tiles.map(({ x, y, z, face }) => ({ x, y, z, face })); store('last', last);
+  game = { layout: id, tall, tiles, time: 0, history: [] };
   save(); showGame();
 }
 
@@ -79,22 +82,31 @@ function showGame() {
 
 // ---------- Plateau ----------
 const nodes = new Map();
+const DEPTH = .14;   // épaisseur d'une tuile, en largeurs de tuile
 let size = { tw: 40, th: 48, d: 5, left: 0, top: 0 };
 
+/** Encombrement réel, en largeurs de tuile : chaque étage est décalé vers le haut et la gauche. */
+function extent(ps, ratio) {
+  const xs = ps.map(p => p.x / 2 - p.z * DEPTH), ys = ps.map(p => p.y / 2 * ratio - p.z * DEPTH);
+  const left = Math.min(...xs), top = Math.min(...ys);
+  return { left, top, w: Math.max(...xs) + 1 + DEPTH - left, h: Math.max(...ys) + ratio + DEPTH - top };
+}
 function measure() {
   // Toujours d'après le plateau complet, pour que les tuiles ne changent pas de taille en cours de partie
-  const ps = positions(game.layout, game.tall);
-  const cols = Math.max(...ps.map(p => p.x)) / 2 + 1, lines = Math.max(...ps.map(p => p.y)) / 2 + 1, high = Math.max(...ps.map(p => p.z));
-  const W = $('table').clientWidth - 14, H = $('table').clientHeight - 14, k = .14;
-  const ratio = Math.min(1.3, Math.max(1.12, (H / (lines + .3)) / (W / (cols + k))));
-  const tw = Math.min(W / (cols + k * (1 + high * .5)), H / (lines * ratio + k * (1 + high)), 76);
-  size = { tw, th: tw * ratio, d: tw * k };
-  const b = $('board');
-  b.style.cssText = `--tw:${tw}px;--th:${size.th}px;width:${cols * tw + size.d}px;height:${lines * size.th + size.d}px`;
+  const ps = positions(game.layout, game.tall), W = $('table').clientWidth - 12, H = $('table').clientHeight - 12;
+  let best = null;
+  // La forme de tuile la plus haute qui donne la plus grande largeur
+  for (let ratio = 1.3; ratio > 1.11; ratio -= .02) {
+    const e = extent(ps, ratio), tw = Math.min(W / e.w, H / e.h, 76);
+    if (!best || tw > best.tw + .01) best = { tw, ratio, ...e };
+  }
+  const { tw, ratio } = best;
+  size = { tw, th: tw * ratio, d: tw * DEPTH, left: best.left * tw, top: best.top * tw };
+  $('board').style.cssText = `--tw:${tw}px;--th:${size.th}px;width:${best.w * tw}px;height:${best.h * tw}px`;
 }
 function place(el, t) {
-  el.style.left = `${t.x / 2 * size.tw - t.z * size.d}px`;
-  el.style.top = `${t.y / 2 * size.th - t.z * size.d}px`;
+  el.style.left = `${t.x / 2 * size.tw - t.z * size.d - size.left}px`;
+  el.style.top = `${t.y / 2 * size.th - t.z * size.d - size.top}px`;
   el.style.zIndex = t.z * 10000 + t.y * 100 + t.x;
 }
 
@@ -213,7 +225,7 @@ function pause() {
   save();
   $('board').classList.add('paused');
   ask('Partie en pause', `${layoutOf(game.layout).name}, ${remaining()} tuiles restantes, ${fmt(game.time)} au chrono.`,
-    [['Reprendre', () => {}], ['Revenir aux plateaux', showHome]]);
+    [['Reprendre', () => {}], ['Nouvelle partie, autres tuiles', () => start(game.layout)], ['Revenir aux plateaux', showHome]]);
 }
 
 function checkEnd() {

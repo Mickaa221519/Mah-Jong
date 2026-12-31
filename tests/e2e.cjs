@@ -18,7 +18,7 @@ async function run(browser, url, name) {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'débordement');
   await p.click('#open-help'); await shot('regles'); await p.click('#help .main');
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('mj-game')));
-  for (const id of ['tortue', 'papillon', 'forteresse', 'pyramide', 'dragon', 'poisson', 'lanterne', 'lune', 'coeur', 'torii', 'pagode', 'jardin']) {
+  for (const id of ['pagode', 'papillon', 'torii', 'coeur', 'lune', 'lanterne', 'poisson', 'dragon', 'pyramide', 'forteresse', 'croix', 'etoile', 'vase', 'spirale', 'sapin', 'diamant', 'couronne', 'sablier', 'temple', 'arene', 'chat', 'jonque', 'champignon', 'montagne', 'palais', 'tortue', 'jardin']) {
     await p.click(`[data-id=${id}]`);
     if (await p.locator('#ask').evaluate(d => d.open)) await p.click('#ask .main');
     await shot(id);
@@ -61,7 +61,11 @@ async function run(browser, url, name) {
   await p.waitForTimeout(1300); assert.notEqual(await p.textContent('#clock'), t0, 'chrono reparti');
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; });
   assert.equal(await p.locator('.paused').count(), 1, 'pause automatique');
-  await p.click('#ask .plain'); assert.ok(await p.isVisible('#resume'));
+  const before = (await saved()).tiles;
+  await p.click('#ask .plain >> nth=0'); await p.locator('.paused').waitFor({ state: 'detached', timeout: 1000 });
+  const after = await saved(), at = new Map(before.map(t => [`${t.x},${t.y},${t.z}`, t.face]));
+  assert.ok(after.time < 3 && after.tiles.filter(t => at.get(`${t.x},${t.y},${t.z}`) === t.face).length < 4, 'nouvelle donne');
+  await p.click('#back'); assert.ok(await p.isVisible('#resume'));
   // Partage et installation
   await p.evaluate(() => { navigator.share = async d => { window.shared = d; }; }); await p.click('#share');
   assert.equal(await p.evaluate(() => window.shared.url), url);
@@ -70,7 +74,7 @@ async function run(browser, url, name) {
   // Hors connexion
   await p.locator('#offline').waitFor();
   await p.evaluate(() => navigator.serviceWorker.ready); await ctx.setOffline(true); await p.reload();
-  assert.equal(await p.locator('#boards button').count(), 12);
+  assert.equal(await p.locator('#boards button').count(), 27);
   assert.ok(await p.evaluate(() => document.querySelector('h1 img').decode().then(() => true)));
   await p.click('#resume'); assert.equal(await p.locator('#board .tile').count(), 60);
   assert.deepEqual(errors, []);
@@ -92,7 +96,7 @@ async function update(browser, url) {
   assert.match(await caches(), /^mahjong-v\d+b$/);
   await p.evaluate(async () => { for (const k of await window.caches.keys()) await window.caches.delete(k); });
   await p.reload(); await p.waitForTimeout(400); await ctx.setOffline(true); await p.reload();
-  assert.equal(await p.locator('#boards button').count(), 12, 'cache reconstitué');
+  assert.equal(await p.locator('#boards button').count(), 27, 'cache reconstitué');
   await ctx.close();
 }
 server.listen(0, async () => {

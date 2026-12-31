@@ -2,7 +2,8 @@
 
 Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En français, sans pub, sans compte, jouable hors connexion.
 
-- **Douze plateaux**, de 56 à 144 tuiles. Facile : Pagode, Cœur, Lune. Moyen : Torii, Jardin, Lanterne, Poisson, Dragon, Pyramide. Difficile : Papillon, Forteresse, Tortue.
+- **Vingt-sept plateaux**, de 48 à 144 tuiles. Facile : Pagode, Cœur, Lune, Croix, Vase, Sapin, Chat, Jonque, Champignon. Moyen : Jardin, Torii, Lanterne, Poisson, Dragon, Pyramide, Étoile, Spirale, Diamant, Couronne, Sablier, Montagne. Difficile : Papillon, Forteresse, Temple, Arène, Palais, Tortue.
+- Rejouer un plateau donne toujours d'autres tuiles que la fois d'avant.
 - **Toujours une solution au départ**, et après chaque mélange.
 - **Indice** (+15 s), **Annuler** (gratuit), **Mélanger** (+30 s).
 - **Pause** : chrono arrêté et tuiles retournées ; automatique quand on quitte l'appli.
