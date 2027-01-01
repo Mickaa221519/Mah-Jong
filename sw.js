@@ -1,8 +1,8 @@
 // Hors connexion : tout est servi depuis le cache.
 // À chaque modification publiée, augmenter le numéro de CACHE : c'est ce qui fait apparaître le bandeau de mise à jour.
-const CACHE = 'mahjong-v8';
+const CACHE = 'mahjong-v9';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/engine.js', 'js/layouts.js', 'js/faces.js', 'js/glyphs.js',
+  'js/app.js', 'js/engine.js', 'js/layouts.js', 'js/shapes.js', 'js/levels.js', 'js/faces.js', 'js/glyphs.js',
   'fonts/zen-maru-gothic-latin-500-normal.woff2', 'fonts/zen-maru-gothic-latin-700-normal.woff2', 'fonts/zen-maru-gothic-latin-900-normal.woff2',
   'img/accueil.webp', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {

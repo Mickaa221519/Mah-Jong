@@ -1,4 +1,4 @@
-import { LAYOUTS, LEVELS, positions } from './layouts.js';
+import { DEPTH, GROUPS, LAYOUTS, LEVELS, fit, positions } from './layouts.js';
 import { dealUnlike, isFree, key, moves, remix } from './engine.js';
 import { faceName, faceSvg } from './faces.js';
 
@@ -46,9 +46,10 @@ function preview(id) {
   const ts = positions(id, true).sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
   const w = Math.max(...ts.map(t => t.x)) + 2, h = (Math.max(...ts.map(t => t.y)) + 2) * 1.2;
   const shade = ['#cdbb8d', '#ddcfa6', '#ebe0be', '#f5eed6', '#fffdf5'];
-  return `<svg viewBox="-1 -1.5 ${w + 2} ${h + 2.5}" aria-hidden="true">${ts.map(t => {
-    const x = t.x - t.z * .28, y = t.y * 1.2 - t.z * .28;
-    return `<rect x="${x + .28}" y="${y + .28}" width="1.9" height="2.3" rx=".3" fill="#0c5239"/><rect x="${x}" y="${y}" width="1.9" height="2.3" rx=".3" fill="${shade[t.z]}"/>`;
+  const box = (t, d) => `M${(t.x - t.z * .28 + d).toFixed(2)} ${(t.y * 1.2 - t.z * .28 + d).toFixed(2)}h1.86v2.26h-1.86z`;
+  return `<svg viewBox="-1 -1.5 ${w + 2} ${h + 2.5}" aria-hidden="true">${[...new Set(ts.map(t => t.z))].map(z => {
+    const l = ts.filter(t => t.z === z);
+    return `<path fill="#0c5239" d="${l.map(t => box(t, .28)).join('')}"/><path fill="${shade[Math.min(z, 4)]}" stroke="#a08c5c" stroke-width=".12" d="${l.map(t => box(t, 0)).join('')}"/>`;
   }).join('')}</svg>`;
 }
 const still = f => `<span class="tile">${faceSvg(f)}</span>`;
@@ -59,8 +60,20 @@ function showHome() {
   $('game').hidden = true; $('home').hidden = false;
   $('resume').hidden = !game;
   if (game) $('resume').textContent = `Reprendre ${layoutOf(game.layout).name}, ${remaining()} tuiles, ${fmt(game.time)}`;
-  const card = l => `<button data-id="${l.id}">${preview(l.id)}<div><b>${l.name}</b><span>${l.tiles.length} tuiles</span><span>${best[l.id] ? `Record ${fmt(best[l.id])}` : ''}</span></div></button>`;
-  $('boards').innerHTML = LEVELS.map(v => `<h3>${v}</h3>` + LAYOUTS.filter(l => l.level === v).sort((a, b) => a.tiles.length - b.tiles.length).map(card).join('')).join('');
+  const done = LAYOUTS.filter(l => best[l.id]).length;
+  $('done').textContent = done ? `${done} table${done > 1 ? 's' : ''} terminée${done > 1 ? 's' : ''} sur ${LAYOUTS.length}` : `${LAYOUTS.length} tables à terminer`;
+  showGroup();
+}
+
+let group = load('group', GROUPS[0]);
+if (!GROUPS.includes(group)) group = GROUPS[0];
+function showGroup() {
+  $('groups').innerHTML = GROUPS.map(g => `<button aria-pressed="${g === group}">${g}</button>`).join('');
+  const all = LAYOUTS.filter(l => l.group === group), letters = group.startsWith('Lettres');
+  const card = l => `<button data-id="${l.id}"${best[l.id] ? ' class="won"' : ''}>${preview(l.id)}<div><b>${l.name}</b><span>${letters ? l.level : `${l.tiles.length} tuiles`}</span><span>${best[l.id] ? `Record ${fmt(best[l.id])}` : ''}</span></div></button>`;
+  // Lettres et chiffres dans l'ordre ; le reste par niveau, du plus petit au plus grand
+  $('boards').innerHTML = letters ? all.map(card).join('') : LEVELS.map(v => [v, all.filter(l => l.level === v)]).filter(([, l]) => l.length)
+    .map(([v, l]) => `<h3>${v}</h3>` + l.sort((a, b) => a.tiles.length - b.tiles.length).map(card).join('')).join('');
 }
 
 function start(id) {
@@ -82,27 +95,14 @@ function showGame() {
 
 // ---------- Plateau ----------
 const nodes = new Map();
-const DEPTH = .14;   // épaisseur d'une tuile, en largeurs de tuile
 let size = { tw: 40, th: 48, d: 5, left: 0, top: 0 };
 
-/** Encombrement réel, en largeurs de tuile : chaque étage est décalé vers le haut et la gauche. */
-function extent(ps, ratio) {
-  const xs = ps.map(p => p.x / 2 - p.z * DEPTH), ys = ps.map(p => p.y / 2 * ratio - p.z * DEPTH);
-  const left = Math.min(...xs), top = Math.min(...ys);
-  return { left, top, w: Math.max(...xs) + 1 + DEPTH - left, h: Math.max(...ys) + ratio + DEPTH - top };
-}
 function measure() {
   // Toujours d'après le plateau complet, pour que les tuiles ne changent pas de taille en cours de partie
-  const ps = positions(game.layout, game.tall), W = $('table').clientWidth - 12, H = $('table').clientHeight - 12;
-  let best = null;
-  // La forme de tuile la plus haute qui donne la plus grande largeur
-  for (let ratio = 1.3; ratio > 1.11; ratio -= .02) {
-    const e = extent(ps, ratio), tw = Math.min(W / e.w, H / e.h, 76);
-    if (!best || tw > best.tw + .01) best = { tw, ratio, ...e };
-  }
-  const { tw, ratio } = best;
-  size = { tw, th: tw * ratio, d: tw * DEPTH, left: best.left * tw, top: best.top * tw };
-  $('board').style.cssText = `--tw:${tw}px;--th:${size.th}px;width:${best.w * tw}px;height:${best.h * tw}px`;
+  const box = fit(positions(game.layout, game.tall), $('table').clientWidth - 12, $('table').clientHeight - 12);
+  const { tw, ratio } = box;
+  size = { tw, th: tw * ratio, d: tw * DEPTH, left: box.left * tw, top: box.top * tw };
+  $('board').style.cssText = `--tw:${tw}px;--th:${size.th}px;width:${box.w * tw}px;height:${box.h * tw}px`;
 }
 function place(el, t) {
   el.style.left = `${t.x / 2 * size.tw - t.z * size.d - size.left}px`;
@@ -245,12 +245,20 @@ function checkEnd() {
 
 // ---------- Commandes ----------
 $('board').addEventListener('click', e => { const el = e.target.closest('.tile'); if (el && playing) tap(+el.dataset.id); });
-$('boards').addEventListener('click', e => {
-  const id = e.target.closest('button')?.dataset.id;
-  if (!id) return;
+function choose(id) {
   if (game?.history.length) ask('Commencer une nouvelle partie ?', `Ta partie en cours (${layoutOf(game.layout).name}, ${remaining()} tuiles) sera perdue.`, [['Nouvelle partie', () => start(id)], ['Reprendre ma partie', showGame]]);
   else start(id);
+}
+$('boards').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); });
+$('groups').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b) { group = b.textContent; store('group', group); showGroup(); }
 });
+// Une table au hasard, parmi celles jamais terminées tant qu'il en reste
+$('surprise').onclick = () => {
+  const fresh = LAYOUTS.filter(l => !best[l.id] && l.id !== game?.layout), list = fresh.length ? fresh : LAYOUTS;
+  choose(list[Math.floor(Math.random() * list.length)].id);
+};
 $('resume').onclick = showGame;
 $('back').onclick = showHome;
 $('hint').onclick = () => playing && hint();

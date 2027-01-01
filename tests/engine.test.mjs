@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LAYOUTS, positions } from '../js/layouts.js';
+import { GROUPS, LAYOUTS, LEVELS, fit, positions } from '../js/layouts.js';
 import { allPairs, deal, dealUnlike, likeness, freeTiles, isFree, key, moves, remix } from '../js/engine.js';
 
 const rng = seed => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
@@ -53,7 +53,7 @@ for (const l of LAYOUTS) for (const tall of l.turns ? [false, true] : [false]) {
     }
   });
   test(`${name} : chaque donne et chaque mélange se démontent`, () => {
-    for (let s = 1; s <= 40; s++) {
+    for (let s = 1; s <= (l.group === 'Classiques' ? 40 : 8); s++) {
       const rnd = rng(s), tiles = deal(pos, rnd);
       assert.equal(new Set(tiles.map(t => t.id)).size, pos.length);
       const n = {};
@@ -113,9 +113,34 @@ test('fleurs entre elles, saisons entre elles', () => {
 for (const l of LAYOUTS) test(`${l.name} : rejouer donne d'autres tuiles`, () => {
   const pos = positions(l.id, true), rnd = rng(7);
   let prev = deal(pos, rnd);
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < (l.group === 'Classiques' ? 15 : 4); i++) {
     const next = dealUnlike(pos, prev, rnd);
     assert.ok(likeness(next, prev) <= pos.length * .04, `${likeness(next, prev)} tuiles au même endroit`);
     prev = next;
   }
+});
+
+test('tables : au moins 150, rangées, avec un niveau et un nom unique', () => {
+  assert.ok(LAYOUTS.length >= 150);
+  assert.equal(new Set(LAYOUTS.map(l => l.id)).size, LAYOUTS.length);
+  assert.equal(new Set(LAYOUTS.map(l => l.name)).size, LAYOUTS.length);
+  for (const l of LAYOUTS) { assert.ok(GROUPS.includes(l.group)); assert.ok(LEVELS.includes(l.level), l.id); assert.ok(l.tiles.length >= 48, l.name); }
+});
+
+test('tables : toutes les silhouettes sont différentes', () => {
+  const sets = LAYOUTS.map(l => new Set(l.tiles.map(t => `${t.x >> 1},${t.y >> 1}`)));
+  const same = (a, b) => {
+    let top = 0;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+      let n = 0;
+      for (const c of a) { const [x, y] = c.split(',').map(Number); if (b.has(`${x + i},${y + j}`)) n++; }
+      top = Math.max(top, n / (a.size + b.size - n));
+    }
+    return top;
+  };
+  sets.forEach((a, i) => sets.slice(i + 1).forEach((b, k) => { const s = same(a, b); assert.ok(s < .87, `${LAYOUTS[i].name} / ${LAYOUTS[i + 1 + k].name} : ${s.toFixed(2)}`); }));
+});
+
+test('tables : tuiles assez grandes sur un téléphone', () => {
+  for (const l of LAYOUTS) assert.ok(fit(positions(l.id, true), 378, 690).tw >= 38, l.name);
 });

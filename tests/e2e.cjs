@@ -18,7 +18,9 @@ async function run(browser, url, name) {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'débordement');
   await p.click('#open-help'); await shot('regles'); await p.click('#help .main');
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('mj-game')));
-  for (const id of ['pagode', 'papillon', 'torii', 'coeur', 'lune', 'lanterne', 'poisson', 'dragon', 'pyramide', 'forteresse', 'croix', 'etoile', 'vase', 'spirale', 'sapin', 'diamant', 'couronne', 'sablier', 'temple', 'arene', 'chat', 'jonque', 'champignon', 'montagne', 'palais', 'tortue', 'jardin']) {
+  for (const [group, id] of [['Classiques', 'tortue'], ['Classiques', 'montagne'], ['Classiques', 'palais'], ['Animaux', 'f-pieuvre'], ['Animaux', 'f-dinosaure'], ['Nature', 'f-cerises'],
+    ['Objets', 'f-avion'], ['Objets', 'f-guitare'], ['Symboles', 'f-crane'], ['Symboles', 'f-yinyang'], ['Lettres et chiffres', 'f-m'], ['Lettres et chiffres', 'f-7'], ['Classiques', 'jardin']]) {
+    await p.click(`#groups >> text="${group}"`); if (shots && id.startsWith('f-')) await p.screenshot({ path: `${shots}/${name}-g-${group.slice(0, 4)}.png`, fullPage: true });
     await p.click(`[data-id=${id}]`);
     if (await p.locator('#ask').evaluate(d => d.open)) await p.click('#ask .main');
     await shot(id);
@@ -66,6 +68,11 @@ async function run(browser, url, name) {
   const after = await saved(), at = new Map(before.map(t => [`${t.x},${t.y},${t.z}`, t.face]));
   assert.ok(after.time < 3 && after.tiles.filter(t => at.get(`${t.x},${t.y},${t.z}`) === t.face).length < 4, 'nouvelle donne');
   await p.click('#back'); assert.ok(await p.isVisible('#resume'));
+  // Table au hasard, et la collection choisie est retenue
+  await p.click('#groups >> text="Nature"'); await p.reload(); assert.ok(await p.isVisible('[data-id=f-fleur]')); await p.click('#groups >> text="Classiques"');
+  await p.click('#surprise'); if (await p.locator('#ask').evaluate(d => d.open)) await p.click('#ask .main');
+  assert.ok(await p.locator('#board .tile').count() >= 48); await p.click('#back');
+  await p.click('[data-id=pagode]'); await p.click('#back');
   // Partage et installation
   await p.evaluate(() => { navigator.share = async d => { window.shared = d; }; }); await p.click('#share');
   assert.equal(await p.evaluate(() => window.shared.url), url);

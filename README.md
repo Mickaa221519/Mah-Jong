@@ -2,7 +2,7 @@
 
 Retire les tuiles identiques deux par deux jusqu'à vider le plateau. En français, sans pub, sans compte, jouable hors connexion.
 
-- **Vingt-sept plateaux**, de 48 à 144 tuiles. Facile : Pagode, Cœur, Lune, Croix, Vase, Sapin, Chat, Jonque, Champignon. Moyen : Jardin, Torii, Lanterne, Poisson, Dragon, Pyramide, Étoile, Spirale, Diamant, Couronne, Sablier, Montagne. Difficile : Papillon, Forteresse, Temple, Arène, Palais, Tortue.
+- **154 tables** de 48 à 144 tuiles, en six collections : Classiques, Animaux, Nature, Objets, Symboles, Lettres et chiffres. Trois niveaux, et un bouton « Au hasard ».
 - Rejouer un plateau donne toujours d'autres tuiles que la fois d'avant.
 - **Toujours une solution au départ**, et après chaque mélange.
 - **Indice** (+15 s), **Annuler** (gratuit), **Mélanger** (+30 s).
@@ -21,9 +21,8 @@ https://mickaa221519.github.io/Mah-Jong/ : le bouton **Partager le jeu** envoie 
 ## Pour les curieux
 
 - Site statique : HTML, CSS, JavaScript (modules), service worker. Aucune dépendance.
-- `js/engine.js` : règles et donnes ; `js/layouts.js` : plateaux ; `js/faces.js` : dessin des tuiles ; `js/app.js` : interface.
+- `js/engine.js` : règles et donnes ; `js/layouts.js` : tables classiques et mise en relief ; `js/shapes.js` : tables dessinées (pour en ajouter une, dessine-la avec des `#` puis lance `node tools/difficulty.mjs`) ; `js/faces.js` : dessin des tuiles ; `js/app.js` : interface.
 - Donne soluble : le plateau est démonté au hasard, deux tuiles libres à la fois, et chaque paire est posée dans cet ordre.
-- Niveaux mesurés par simulation : `node tools/difficulty.mjs`.
 - Tests : `npm test` (règles) ; `node tests/e2e.cjs` (parcours complet, Playwright requis).
 - À chaque publication, augmenter `CACHE` dans `sw.js` : le bandeau « Nouvelle version disponible » s'affiche alors chez les joueurs. Sans ça, ils gardent l'ancienne version.
 - Icônes et décor : `python3 tools/build_icons.py`, d'après `tools/icon-source.png`.

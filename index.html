@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mah-jong solitaire</title>
-<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec vingt-sept plateaux en trois niveaux (Pagode, Cœur, Lune, Dragon, Forteresse, Tortue…), indice, annuler, mélanger, pause, chrono et meilleurs temps. Accueil illustré rouge et or avec pagode, lune et cerisier, tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
+<meta name="claude:search" content="Jeu de mah-jong solitaire en français. On retire les tuiles identiques deux par deux pour vider le plateau, avec plus de 150 tables en forme d’animaux, d’objets, de symboles, de lettres et de chiffres, indice, annuler, mélanger, pause, chrono et meilleurs temps. Accueil illustré rouge et or avec pagode, lune et cerisier, tuiles ivoire en relief. Aussi appelé Mahjong Solitaire, Shanghai ou Mahjong Titans.">
 <meta name="description" content="Mah-jong solitaire en français, sans pub, jouable hors connexion.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Mah-jong solitaire">
-<meta property="og:description" content="Vingt-sept plateaux, en français, sans pub. S’installe sur le téléphone et se joue sans connexion.">
+<meta property="og:description" content="Plus de 150 tables, en français, sans pub. S’installe sur le téléphone et se joue sans connexion.">
 <meta property="og:url" content="https://mickaa221519.github.io/Mah-Jong/">
 <meta property="og:image" content="https://mickaa221519.github.io/Mah-Jong/img/partage.jpg">
 <meta property="og:image:width" content="1200">
@@ -29,7 +29,9 @@
   <div id="petals" aria-hidden="true"></div>
   <h1><img src="img/accueil.webp" width="900" height="898" alt="Mah-jong"></h1>
   <button id="resume" class="main" hidden></button>
-  <h2>Choisis un plateau</h2>
+  <div id="pick"><h2>Choisis une table</h2><button id="surprise" class="main second">Au hasard</button></div>
+  <p id="done"></p>
+  <div id="groups" role="group" aria-label="Collections"></div>
   <div id="boards"></div>
   <div id="spread"><button id="share" class="main">Partager le jeu</button><button id="open-install" class="main second">Installer</button></div>
   <p id="offline" hidden>Prêt à jouer hors connexion</p>
